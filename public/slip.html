@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document</title>
+<!-- Money receipt (slip.html?receipt=<payment id>) and payment voucher / paid copy (slip.html?voucher=<expense id>[&only=1]) -->
+<style>
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-garamond-latin-600-normal.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-garamond-latin-500-italic.woff2) format('woff2'); font-weight: 500; font-style: italic; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); font-weight: 600; }
+@page { size: A4; margin: 14mm 14mm 16mm; }
+:root { --gold: #a8832f; --gold-l: #c9a24a; --ink: #17150f; --muted: #6d675b; --line: #e3ddcf; --wash: #faf7ef; }
+* { box-sizing: border-box; }
+html { background: #2a2925; }
+body { margin: 0; font: 10pt/1.5 'Inter', -apple-system, 'Segoe UI', 'Noto Sans Bengali', 'Nirmala UI', sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 2; background: #0c0c0e; color: #ece7dc; padding: 12px 20px; display: flex; gap: 14px; align-items: center; justify-content: space-between; font-size: 13px; border-bottom: 1px solid #33302a; flex-wrap: wrap; }
+.bar button, .bar a.b { white-space: nowrap; flex: none; background: linear-gradient(180deg, #e3c67f, #c9a24a); border: 0; color: #15120a; padding: 9px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; }
+.bar .tip { color: #9a958a; flex: 1; min-width: 260px; }
+.bar .seg { display: inline-flex; border: 1px solid #4a463c; border-radius: 8px; overflow: hidden; }
+.bar .seg a { color: #cfc8b8; padding: 7px 12px; text-decoration: none; font-size: 12.5px; }
+.bar .seg a.on { background: #2b2820; color: #e3c67f; }
+.sheet { background: #fff; width: 210mm; min-height: 148mm; margin: 24px auto; padding: 14mm; box-shadow: 0 10px 40px rgba(0,0,0,.4); position: relative; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--gold-l); }
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand img { height: 58px; max-width: 160px; object-fit: contain; }
+.brand .nm { font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 20pt; letter-spacing: .1em; line-height: 1; }
+.brand .tg { font-size: 7.5pt; letter-spacing: .28em; text-transform: uppercase; color: var(--gold); margin-top: 5px; }
+.co { text-align: right; font-size: 8.5pt; color: var(--muted); line-height: 1.5; }
+.title { display: flex; justify-content: space-between; align-items: flex-end; margin: 20px 0 16px; gap: 20px; }
+.title h1 { font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 24pt; letter-spacing: .12em; margin: 0; line-height: 1; white-space: nowrap; }
+.title .copy { font-size: 7.5pt; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); margin-top: 6px; }
+.meta { font-size: 9pt; display: grid; grid-template-columns: auto auto; gap: 2px 14px; }
+.meta b { color: var(--muted); font-weight: 500; }
+.meta span { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meta b { white-space: nowrap; }
+.stamp { display: inline-block; vertical-align: middle; margin-left: 14px; transform: rotate(-8deg); border: 2px solid #2f7a4c; color: #2f7a4c; padding: 2px 10px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 9pt; letter-spacing: .25em; opacity: .8; }
+
+/* receipt body: the "received with thanks" statement */
+.stmt { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stmt .row { display: grid; grid-template-columns: 150px 1fr; border-bottom: 1px solid var(--line); }
+.stmt .row:last-child { border-bottom: 0; }
+.stmt .k { background: var(--wash); color: var(--muted); font-size: 8.5pt; padding: 9px 12px; letter-spacing: .02em; }
+.stmt .v { padding: 9px 12px; font-size: 10pt; }
+.stmt .v b { font-weight: 600; }
+.stmt .v .s { color: var(--muted); font-size: 8.8pt; }
+.amountbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-top: 16px; }
+.amountbar .w { flex: 1; font-size: 9.5pt; }
+.amountbar .w .lb, .sec h4 { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 4px; }
+.amountbox { background: #17150f; color: #f3e9cf; padding: 12px 18px; border-radius: 4px; text-align: right; min-width: 230px; }
+.amountbox .l { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: #bfb39a; }
+.amountbox .a { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 17pt; color: #e3c67f; font-variant-numeric: tabular-nums; }
+
+/* vendor voucher */
+.parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.box { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.box .lb { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 4px; }
+.box .v { font-weight: 600; font-size: 10.5pt; }
+.box .s { color: var(--muted); font-size: 9pt; }
+table.items { width: 100%; border-collapse: collapse; font-size: 9pt; table-layout: fixed; }
+table.items thead th { background: #17150f; color: #f3e9cf; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; font-size: 7.5pt; padding: 8px; text-align: left; white-space: nowrap; }
+table.items td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.items .c { width: 40px; text-align: center; color: var(--muted); }
+table.items .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.items th.n { width: 15%; }
+table.items th.q { width: 10%; }
+table.items th.u { width: 9%; }
+table.items td.u { color: var(--muted); }
+table.items tfoot td { font-weight: 600; border-bottom: 0; border-top: 1.5px solid var(--ink); padding-top: 9px; }
+tr { page-break-inside: avoid; }
+
+.sec { margin-top: 18px; page-break-inside: avoid; }
+.acct { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.acct th, .acct td { padding: 6px 10px; border: 1px solid var(--line); }
+.acct th { background: var(--wash); font-weight: 500; color: var(--muted); font-size: 8pt; letter-spacing: .06em; text-align: left; }
+.acct td { font-variant-numeric: tabular-nums; }
+.acct td.hl { font-weight: 600; }
+.notes { margin-top: 14px; font-size: 9pt; padding: 9px 12px; background: var(--wash); border-left: 3px solid var(--gold-l); white-space: pre-line; }
+.sign { display: flex; justify-content: space-between; gap: 24px; margin-top: 54px; page-break-inside: avoid; font-size: 8.5pt; color: var(--muted); }
+.sign div { border-top: 1px solid #9c9481; padding-top: 6px; flex: 1; max-width: 200px; text-align: center; }
+.pfoot { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 7.5pt; color: var(--muted); text-align: center; letter-spacing: .08em; }
+.thanks { font-family: 'Cormorant', Georgia, serif; font-style: italic; font-size: 13pt; color: var(--gold); margin: 0 0 10px; }
+@media print {
+  html { background: #fff; }
+  .bar { display: none; }
+  .sheet { margin: 0; width: auto; min-height: 0; padding: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><span id="barTitle">Loading…</span><span id="barExtra"></span><span class="tip">To save as PDF choose <b>“Save as PDF”</b> (Mac) or <b>“Microsoft Print to PDF”</b> (Windows) as the printer. Turn off “Headers and footers”.</span><button onclick="window.print()">Save PDF / Print</button></div>
+<div class="sheet" id="doc"></div>
+<script>
+'use strict';
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NF = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const QF = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const tk = (n) => NF.format(Number(n) || 0);
+const tkc = (n) => { n = Number(n) || 0; return Number.isInteger(Math.round(n * 100) / 100) ? QF.format(n) : NF.format(n); };
+const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const fd = (s) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-'); return `${+d} ${M[+m - 1]} ${y}`; };
+
+// Amount in words using the Bangladeshi system (crore / lakh / thousand)
+function words(n) {
+  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = (x) => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : '');
+  const three = (x) => (Math.floor(x / 100) ? a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : '');
+  const conv = (x) => {
+    if (x === 0) return '';
+    const out = [];
+    const crore = Math.floor(x / 1e7); x %= 1e7;
+    const lakh = Math.floor(x / 1e5); x %= 1e5;
+    const thou = Math.floor(x / 1e3); x %= 1e3;
+    if (crore) out.push(conv(crore) + ' Crore');
+    if (lakh) out.push(two(lakh) + ' Lakh');
+    if (thou) out.push(two(thou) + ' Thousand');
+    if (x) out.push(three(x));
+    return out.join(' ');
+  };
+  const neg = n < 0; n = Math.abs(Math.round((Number(n) || 0) * 100) / 100);
+  const taka = Math.floor(n); const paisa = Math.round((n - taka) * 100);
+  let s = (conv(taka) || 'Zero') + ' Taka';
+  if (paisa) s += ' and ' + two(paisa) + ' Paisa';
+  return (neg ? 'Minus ' : '') + s + ' Only';
+}
+
+function letterhead(s) {
+  const contact = [s.address, s.phone, s.email, s.website].filter(Boolean).map(esc).join('<br>');
+  return `<header>
+    <div class="brand"><img src="/api/logo?t=${encodeURIComponent(s.logo || '0')}" alt=""><div><div class="nm">${esc(s.company_name)}</div><div class="tg">${esc(s.tagline)}</div></div></div>
+    <div class="co">${contact}</div>
+  </header>`;
+}
+
+// ---------------- Money receipt (for the client) ----------------
+function receipt(d) {
+  const s = d.settings; const p = d.payment; const c = d.client; const pr = d.project;
+  const from = [c.name, c.company].filter(Boolean).map(esc).join(' — ');
+  const typeText = { Advance: 'Advance payment', Installment: 'Installment payment', Final: 'Final payment' }[p.type] || 'Payment';
+  return `${letterhead(s)}
+  <div class="title"><div><h1>MONEY RECEIPT</h1><div class="copy">Client copy</div></div>
+    <div class="meta"><b>Receipt No.</b><span>${esc(d.number)}</span><b>Date</b><span>${fd(p.date)}</span><b>Project</b><span>${esc(pr.code)}</span></div></div>
+  <p class="thanks">Received with thanks from</p>
+  <div class="stmt">
+    <div class="row"><div class="k">Received from</div><div class="v"><b>${from || '—'}</b>${c.address ? `<div class="s">${esc(c.address)}</div>` : ''}${c.phone ? `<div class="s">${esc(c.phone)}</div>` : ''}</div></div>
+    <div class="row"><div class="k">The sum of</div><div class="v"><b>${esc(words(p.amount))}</b></div></div>
+    <div class="row"><div class="k">Payment for</div><div class="v"><b>${esc(typeText)}</b> — ${esc(pr.name)} <span class="s">(${esc(pr.code)}${pr.address ? ', ' + esc(pr.address) : ''})</span></div></div>
+    <div class="row"><div class="k">Paid by</div><div class="v">${esc(p.method || '—')}${p.reference ? ` <span class="s">· Ref / cheque no. ${esc(p.reference)}</span>` : ''}</div></div>
+  </div>
+  <div class="amountbar">
+    <div class="w">${p.notes ? `<div class="lb">Notes</div><div>${esc(p.notes)}</div>` : ''}</div>
+    <div class="amountbox"><div class="l">Amount received</div><div class="a">৳ ${tk(p.amount)}</div></div>
+  </div>
+  ${pr.contract_value ? `<div class="sec"><h4>Project account</h4><table class="acct">
+    <tr><th>Contract value</th><th>Total received to date</th><th>Balance due</th></tr>
+    <tr><td>৳ ${tk(pr.contract_value)}</td><td>৳ ${tk(d.received_to_date)} <span style="color:var(--muted)">(${d.payment_count} payment${d.payment_count === 1 ? '' : 's'}, including this one)</span></td><td class="hl">৳ ${tk(Math.max(d.balance, 0))}</td></tr></table></div>` : ''}
+  <div class="sign"><div>Client's signature</div><div>Received by<br>For ${esc(s.company_name)}</div></div>
+  <div class="pfoot">${esc(s.company_name)} · This is a computer-generated receipt · Thank you for your payment</div>`;
+}
+
+// ---------------- Payment voucher / paid copy (for the vendor) ----------------
+function voucher(d) {
+  const s = d.settings; const v = d.vendor || {}; const pr = d.project || {}; const c = d.client || {};
+  const rows = d.lines.map((x, i) => {
+    const hasQty = x.quantity != null && x.rate != null;
+    return `<tr><td class="c">${i + 1}</td><td>${esc(x.description)}</td><td class="n">${hasQty ? QF.format(x.quantity) : '—'}</td><td class="u">${esc(hasQty ? x.unit || '' : '')}</td><td class="n">${hasQty ? tkc(x.rate) : '—'}</td><td class="n">${tkc(x.amount)}</td></tr>`;
+  }).join('');
+  const vendorLines = [v.contact_person, v.phone].filter(Boolean).map(esc).join(' · ');
+  return `${letterhead(s)}
+  <div class="title"><div><h1>PAYMENT VOUCHER<span class="stamp">PAID</span></h1><div class="copy">Paid copy${d.only_this ? ' · single item' : ''}</div></div>
+    <div class="meta"><b>Voucher No.</b><span>${esc(d.number)}</span><b>Date paid</b><span>${fd(d.date)}</span>${d.reference ? `<b>Bill / memo no.</b><span>${esc(d.reference)}</span>` : ''}<b>Project</b><span>${esc(pr.code || '')}</span></div></div>
+  <div class="parties">
+    <div class="box"><div class="lb">Paid to</div><div class="v">${esc(v.name || '—')}</div>${v.type ? `<div class="s">${esc(v.type)}</div>` : ''}${vendorLines ? `<div class="s">${vendorLines}</div>` : ''}${v.address ? `<div class="s">${esc(v.address)}</div>` : ''}</div>
+    <div class="box"><div class="lb">For project</div><div class="v">${esc(pr.name || '')}</div>${pr.address ? `<div class="s">${esc(pr.address)}</div>` : ''}${c.name ? `<div class="s">Client: ${esc(c.name)}</div>` : ''}</div>
+  </div>
+  <table class="items"><thead><tr><th class="c">Sl</th><th>Item / work</th><th class="n q">Qty</th><th class="u">Unit</th><th class="n">Unit price</th><th class="n">Amount (BDT)</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td></td><td colspan="4">Total paid</td><td class="n">${tkc(d.total)}</td></tr></tfoot></table>
+  <div class="amountbar">
+    <div class="w"><div class="lb">Amount in words</div><div style="font-weight:500">${esc(words(d.total))}</div>
+      <div style="margin-top:8px"><span style="color:var(--muted)">Paid by:</span> ${esc(d.pay_method || '—')}</div></div>
+    <div class="amountbox"><div class="l">Amount paid</div><div class="a">৳ ${tk(d.total)}</div></div>
+  </div>
+  <div class="sign"><div>Received by<br>(${esc(v.name || 'vendor')})</div><div>Prepared by</div><div>Approved by<br>For ${esc(s.company_name)}</div></div>
+  <div class="pfoot">${esc(s.company_name)} · Payment voucher · Please keep this copy for your records</div>`;
+}
+
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const isReceipt = q.has('receipt');
+  const id = q.get('receipt') || q.get('voucher');
+  const url = isReceipt ? `/api/payments/${encodeURIComponent(id)}/receipt` : `/api/expenses/${encodeURIComponent(id)}/voucher${q.get('only') === '1' ? '?only=1' : ''}`;
+  const res = await fetch(url);
+  if (res.status === 401) { location.href = '/login.html'; return; }
+  const d = await res.json();
+  if (!res.ok) { document.getElementById('doc').textContent = d.error || 'Not found'; return; }
+  const who = isReceipt ? (d.client.name || '') : ((d.vendor && d.vendor.name) || '');
+  const label = isReceipt ? 'Money receipt' : 'Payment voucher';
+  document.title = `${d.number} — ${who}`;
+  document.getElementById('barTitle').textContent = `${label} ${d.number}`;
+  if (!isReceipt && d.bill_size > 1) {
+    // this expense was saved as part of a bill with several items
+    const base = `?voucher=${encodeURIComponent(id)}`;
+    document.getElementById('barExtra').innerHTML = `<span class="seg"><a href="${base}" class="${d.only_this ? '' : 'on'}">Whole bill (${d.bill_size} items)</a><a href="${base}&only=1" class="${d.only_this ? 'on' : ''}">This item only</a></span>`;
+  }
+  document.getElementById('doc').innerHTML = isReceipt ? receipt(d) : voucher(d);
+})();
+</script>
+</body>
+</html>

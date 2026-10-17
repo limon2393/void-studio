@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document</title>
+<style>
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-garamond-latin-600-normal.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); font-weight: 600; }
+@page { size: A4; margin: 14mm 14mm 16mm; }
+:root { --gold: #a8832f; --gold-l: #c9a24a; --ink: #17150f; --muted: #6d675b; --line: #e3ddcf; }
+* { box-sizing: border-box; }
+html { background: #2a2925; }
+body { margin: 0; font: 10pt/1.45 'Inter', -apple-system, 'Segoe UI', 'Noto Sans Bengali', 'Nirmala UI', sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 2; background: #0c0c0e; color: #ece7dc; padding: 12px 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 13px; border-bottom: 1px solid #33302a; }
+.bar button { white-space: nowrap; flex: none; background: linear-gradient(180deg, #e3c67f, #c9a24a); border: 0; color: #15120a; font-weight: 600; padding: 9px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
+.bar .tip { color: #9a958a; }
+.sheet { background: #fff; width: 210mm; min-height: 297mm; margin: 24px auto; padding: 14mm; box-shadow: 0 10px 40px rgba(0,0,0,.4); position: relative; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--gold-l); }
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand img { height: 62px; max-width: 160px; object-fit: contain; }
+.brand .nm { font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 21pt; letter-spacing: .1em; line-height: 1; }
+.brand .tg { font-size: 7.5pt; letter-spacing: .28em; text-transform: uppercase; color: var(--gold); margin-top: 5px; }
+.co { text-align: right; font-size: 8.5pt; color: var(--muted); line-height: 1.5; }
+.title { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 16px; }
+.title h1 { font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 28pt; letter-spacing: .14em; margin: 0; line-height: 1; color: var(--ink); }
+.meta { font-size: 9pt; display: grid; grid-template-columns: auto auto; gap: 2px 14px; }
+.meta b { color: var(--muted); font-weight: 500; }
+.meta span { text-align: right; }
+.parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.box { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.box .lb { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 4px; }
+.box .v { font-weight: 600; font-size: 10.5pt; }
+.box .s { color: var(--muted); font-size: 9pt; }
+table.items { width: 100%; border-collapse: collapse; font-size: 9pt; }
+table.items thead th { background: #17150f; color: #f3e9cf; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; font-size: 7.5pt; padding: 8px 8px; text-align: left; }
+table.items td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.items { table-layout: fixed; }
+table.items th.c, table.items td.c { width: 40px; text-align: center; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+table.items th.in, table.items td.in { width: 18%; font-weight: 600; text-align: center; }
+table.items td.idet { color: #3c382f; font-size: 8.3pt; white-space: pre-line; text-align: center; }
+table.items th.n { text-align: right; width: 11.5%; }
+table.items thead th { white-space: nowrap; }
+table.items th.u, table.items td.u { width: 46px; text-align: center; }
+table.items th.room, table.items td.room { width: 14%; text-align: center; }
+table.items td.room { font-weight: 500; font-size: 8.5pt; border-left: 1px solid var(--line); }
+table.items td { vertical-align: middle; }
+table.items thead th:nth-child(4) { width: 9%; }
+table.items .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.items .c { text-align: center; color: var(--muted); width: 26px; }
+table.items tr.sec td { background: #f7f2e6; font-weight: 600; color: var(--gold); font-size: 8.5pt; letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px; }
+table.items tr.secsum td { font-weight: 500; color: var(--muted); border-bottom: 1px solid #cfc6b2; font-size: 8.5pt; }
+tr { page-break-inside: avoid; }
+.sum { display: flex; justify-content: space-between; gap: 24px; margin-top: 16px; page-break-inside: avoid; }
+.words { flex: 1; font-size: 9pt; }
+.words .lb { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.tot { width: 300px; font-size: 9.5pt; }
+.tot .r { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.tot .g { background: #17150f; color: #f3e9cf; padding: 10px 12px; margin-top: 6px; border: 0; font-weight: 600; font-size: 12pt; }
+.tot .g span:last-child { color: #e3c67f; }
+.foot { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-top: 22px; page-break-inside: avoid; }
+.foot h4 { margin: 0 0 6px; font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.foot .txt { font-size: 8.5pt; color: #3c382f; white-space: pre-line; }
+.sign { display: flex; justify-content: space-between; margin-top: 46px; page-break-inside: avoid; font-size: 8.5pt; color: var(--muted); }
+.sign div { border-top: 1px solid #9c9481; padding-top: 6px; width: 200px; text-align: center; }
+.notes { margin-top: 14px; font-size: 9pt; padding: 10px 12px; background: #faf7ef; border-left: 3px solid var(--gold-l); white-space: pre-line; }
+.paybox { margin-top: 16px; page-break-inside: avoid; }
+.paybox table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+.paybox td, .paybox th { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.paybox th { font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.paybox .n { text-align: right; font-variant-numeric: tabular-nums; }
+.pfoot { margin-top: 26px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 7.5pt; color: var(--muted); text-align: center; letter-spacing: .08em; }
+.stamp { display: inline-block; vertical-align: middle; margin-left: 16px; transform: rotate(-8deg); border: 2px solid; padding: 2px 10px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 9pt; letter-spacing: .25em; opacity: .75; }
+@media print {
+  html { background: #fff; }
+  .bar { display: none; }
+  .sheet { margin: 0; width: auto; min-height: 0; padding: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><span id="barTitle">Loading…</span><span class="tip">To save as PDF choose <b>“Save as PDF”</b> (Mac) or <b>“Microsoft Print to PDF”</b> (Windows) as the printer. Turn off “Headers and footers”.</span><button onclick="window.print()">Save PDF / Print</button></div>
+<div class="sheet" id="doc"></div>
+<script>
+'use strict';
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NF = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const QF = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const tk = (n) => NF.format(Number(n) || 0);
+// table cells: no ".00" on whole-taka amounts (as on VOID's existing BOQs)
+const tkc = (n) => { n = Number(n) || 0; return Number.isInteger(Math.round(n * 100) / 100) ? QF.format(n) : NF.format(n); };
+const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fd = (s) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-'); return `${+d} ${M[+m - 1]} ${y}`; };
+
+// Amount in words using the Bangladeshi system (crore / lakh / thousand)
+function words(n) {
+  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = (x) => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : '');
+  const three = (x) => (Math.floor(x / 100) ? a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : '');
+  const conv = (x) => {
+    if (x === 0) return '';
+    const out = [];
+    const crore = Math.floor(x / 1e7); x %= 1e7;
+    const lakh = Math.floor(x / 1e5); x %= 1e5;
+    const thou = Math.floor(x / 1e3); x %= 1e3;
+    if (crore) out.push(conv(crore) + ' Crore');
+    if (lakh) out.push(two(lakh) + ' Lakh');
+    if (thou) out.push(two(thou) + ' Thousand');
+    if (x) out.push(three(x));
+    return out.join(' ');
+  };
+  const neg = n < 0; n = Math.abs(Math.round((Number(n) || 0) * 100) / 100);
+  const taka = Math.floor(n); const paisa = Math.round((n - taka) * 100);
+  let s = (conv(taka) || 'Zero') + ' Taka';
+  if (paisa) s += ' and ' + two(paisa) + ' Paisa';
+  return (neg ? 'Minus ' : '') + s + ' Only';
+}
+
+(async function () {
+  const id = new URLSearchParams(location.search).get('id');
+  const res = await fetch('/api/docs/' + encodeURIComponent(id));
+  const d = await res.json();
+  if (!res.ok) { document.getElementById('doc').textContent = d.error || 'Not found'; return; }
+  const s = d.settings; const p = d.project; const c = d.client || {};
+  const isQ = d.type === 'quotation';
+  const label = isQ ? 'Quotation' : 'Invoice';
+  document.title = `${d.number} — ${c.name || ''}`;
+  document.getElementById('barTitle').textContent = `${label} ${d.number}`;
+
+  // One row per line: Sl No | Item Name | Description | Quantity | Unit | Rate | Amount | Room/Area
+  // Each room/area gets its own soft colour, the same colour on every line for that room.
+  const ROOM_COLORS = ['#e7efd9', '#cde6ee', '#f8dcc6', '#e2e8f5', '#f3e7c2', '#e8dcf0', '#d8efe4', '#f4d8de', '#e9e4da', '#d9e4f2'];
+  const roomColor = {};
+  d.items.forEach((it) => { const k = (it.section || '').trim(); if (k && !(k in roomColor)) roomColor[k] = ROOM_COLORS[Object.keys(roomColor).length % ROOM_COLORS.length]; });
+  const hasRooms = Object.keys(roomColor).length > 0;
+  const rows = d.items.map((it, n) => {
+    const room = (it.section || '').trim();
+    return `<tr><td class="c">${n + 1}</td><td class="in">${esc(it.description)}</td><td class="idet">${esc(it.details || '')}</td><td class="n">${QF.format(it.quantity)}</td><td class="u">${esc(it.unit)}</td><td class="n">${tkc(it.rate)}</td><td class="n">${tkc(it.quantity * it.rate)}</td>${hasRooms ? `<td class="room" style="background:${room ? roomColor[room] : '#fff'}">${esc(room)}</td>` : ''}</tr>`;
+  }).join('');
+
+  const contact = [s.address, s.phone, s.email, s.website].filter(Boolean).map(esc).join('<br>');
+  const stamp = !isQ && d.status === 'Paid' ? '<span class="stamp" style="color:#2f7a4c">PAID</span>' : isQ && d.status === 'Accepted' ? '<span class="stamp" style="color:#a8832f">ACCEPTED</span>' : '';
+  const paid = (d.payments || []).reduce((t, x) => t + x.amount, 0);
+
+  document.getElementById('doc').innerHTML = `
+  <header>
+    <div class="brand"><img src="/api/logo?t=${encodeURIComponent(s.logo || '0')}" alt=""><div><div class="nm">${esc(s.company_name)}</div><div class="tg">${esc(s.tagline)}</div></div></div>
+    <div class="co">${contact}</div>
+  </header>
+  <div class="title"><h1>${label.toUpperCase()}${stamp}</h1>
+    <div class="meta"><b>${label} No.</b><span>${esc(d.number)}</span><b>Date</b><span>${fd(d.date)}</span>${isQ && d.valid_until ? `<b>Valid until</b><span>${fd(d.valid_until)}</span>` : ''}<b>Project</b><span>${esc(p.code)}</span></div></div>
+  <div class="parties">
+    <div class="box"><div class="lb">${isQ ? 'Prepared for' : 'Bill to'}</div><div class="v">${esc(c.name)}</div>${c.company ? `<div class="s">${esc(c.company)}</div>` : ''}<div class="s">${esc(c.address)}</div><div class="s">${[c.phone, c.email].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="box"><div class="lb">Project</div><div class="v">${esc(p.name)}</div><div class="s">${esc(p.address)}</div>${p.floor_area ? `<div class="s">Floor area: ${QF.format(p.floor_area)} ${esc(p.area_unit)}</div>` : ''}</div>
+  </div>
+  <table class="items"><thead><tr><th class="c">Sl No</th><th class="in">Item Name</th><th>Description</th><th class="n">Quantity</th><th class="u">Unit</th><th class="n">Rate</th><th class="n">Amount</th>${hasRooms ? '<th class="room">Room / Area</th>' : ''}</tr></thead><tbody>${rows || '<tr><td colspan="8" style="text-align:center;color:#999;padding:20px">No items</td></tr>'}</tbody></table>
+  <div class="sum">
+    <div class="words"><div class="lb">Amount in words</div><div style="margin-top:4px;font-weight:500">${esc(words(d.total))}</div>${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}</div>
+    <div class="tot">
+      <div class="r"><span>Subtotal</span><span>${tk(d.subtotal)}</span></div>
+      ${d.discount ? `<div class="r"><span>Discount</span><span>− ${tk(d.discount)}</span></div>` : ''}
+      <div class="r g"><span>Total (BDT)</span><span>৳ ${tk(d.total)}</span></div>
+    </div>
+  </div>
+  ${!isQ ? `<div class="paybox"><div class="foot" style="margin-top:0;grid-template-columns:1fr"><h4>Project account summary</h4></div><table>
+    <tr><th>Contract value</th><th class="n">Paid to date</th><th class="n">Balance on contract</th></tr>
+    <tr><td>৳ ${tk(p.contract_value)}</td><td class="n">৳ ${tk(paid)}</td><td class="n"><b>৳ ${tk(p.contract_value - paid)}</b></td></tr></table></div>` : ''}
+  <div class="foot">
+    <div><h4>Terms & conditions</h4><div class="txt">${esc(s.terms)}</div></div>
+    <div><h4>Payment details</h4><div class="txt">${esc(s.bank_details)}</div></div>
+  </div>
+  <div class="sign"><div>${isQ ? 'Client acceptance' : 'Received by'}</div><div>For ${esc(s.company_name)}</div></div>
+  <div class="pfoot">${esc(s.company_name)} · ${esc(s.tagline)} · Thank you for your business</div>`;
+})();
+</script>
+</body>
+</html>
