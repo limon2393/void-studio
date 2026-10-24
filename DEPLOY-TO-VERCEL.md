@@ -84,14 +84,19 @@ Check that you can see the folders `api`, `lib` and `public`, and the files `ver
 
 Environment variables only take effect after a new deployment.
 
-1. Go to **Deployments**.
-2. On the newest deployment, click **⋯** → **Redeploy**.
+1. Open **Deployments** in the left sidebar.
+2. On the top row, click the small **⋯** at the far right end. On a narrow window, widen it or zoom out.
+3. Choose **Redeploy**, then click **Redeploy** again in the pop-up.
+
+**Or**, if you can't find it: in GitHub, open `README.md`, click the pencil, add a blank line, and click **Commit changes**. Vercel makes a fresh deployment automatically within a minute.
 
 ---
 
 ## Step 6: Sign in and check everything
 
-1. Open your web address, for example `https://void-studio.vercel.app`. You find it on the project's main page in Vercel.
+1. Open the project's **main address**. In Vercel, click the project name and look under **Domains** on the overview page, for example `https://void-studio-xxxx.vercel.app`.
+   - Use **that** address. Do **not** use the long addresses containing `-git-main-` or random letters, which Vercel shows under each deployment. Those preview addresses ask for a *Vercel* login, so the client could not open them.
+   - If even the main address asks for a Vercel login, go to **Settings → Deployment Protection** and set **Vercel Authentication** to protect *Preview deployments only*, or turn it off. The app has its own password.
 2. Sign in with the `APP_PASSWORD`.
 3. Go to **Settings & Backup** → **Run system check**. Every line should show ✓:
    - Database read
@@ -133,7 +138,11 @@ From now on, work in the cloud version only. The local copy stays on the compute
 
 | Message | What to do |
 |---|---|
-| "Set the APP_PASSWORD environment variable" | Add `APP_PASSWORD` (Step 2), then redeploy (Step 5). |
+| "Set the APP_PASSWORD environment variable" / "No password has been set up yet" | Add `APP_PASSWORD` (Step 2), then redeploy (Step 5). |
+| "The cloud database is not connected yet" | The Turso settings aren't reaching the app. The message lists the database variables it can see. Check that `TURSO_DATABASE_URL` (starting with `libsql://`) and `TURSO_AUTH_TOKEN` exist and are ticked for **Production**, then redeploy. Names with a prefix added by the integration, such as `STORAGE_TURSO_DATABASE_URL`, also work. |
+| "Server error 404 …" | The server part of the app is missing. Check that the GitHub repository has the `api` and `lib` folders and `vercel.json` at the top level. |
+| "Server error 500 …" or "Request failed" | Open **Vercel → your project → Logs**, click the red line and read the message, or send it to whoever maintains the app. |
+| The app address shows a Vercel login page | You are using a preview address. See Step 6. |
 | "Cannot reach the cloud database…" | The Turso details are missing or wrong. Redo Step 3, then redeploy. |
 | "Cloud file storage is not connected" | Create and connect the Blob store (Step 4), then redeploy. |
 | "CRON_SECRET is not set" | Add `CRON_SECRET` (Step 2), then redeploy. Without it, nightly backups don't run. |

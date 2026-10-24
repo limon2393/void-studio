@@ -1,4 +1,4 @@
-# VOID Studio Manager — Version 2.1
+# VOID Studio Manager — Version 2.3
 
 Two ways to run it:
 - **On one computer (Mac or Windows):** follow the steps below. Nothing to sign up for.
@@ -193,6 +193,20 @@ The same backup works on both systems.
 - ✅ Multi-item supplier bills with a bill/memo number
 - ✅ Bulk upload of all three lists from Excel (.xlsx) or CSV, with templates and export
 - ✅ Existing version 1 databases and backups are upgraded automatically, with no data lost
+
+**Version 2.3**
+- ✅ **Project at a glance** chart on each project's Overview:
+  - A donut splits the contract into spent, profit so far and still to collect. Any overspending shows as a striped slice.
+  - Bars show where the money was spent, by vendor type or by vendor.
+  - Hover over a slice for the exact amount.
+- ✅ **Signature & seal** (Settings → Signature & seal):
+  - Upload a photo or scan; the white background is removed automatically.
+  - It prints above "For VOID INTERIOR" on quotations, invoices, money receipts and payment vouchers.
+  - It can be switched off without removing it.
+
+**Version 2.2**
+- ✅ On Vercel, a missing setting now shows a plain message saying exactly what to add, instead of a crash ("Request failed")
+- ✅ Recognises database settings named by the Turso integration with a prefix (e.g. `STORAGE_TURSO_DATABASE_URL`)
 
 **Version 2.1**
 - ✅ **Money receipt** for every payment received from a client. Click **Receipt** on the payment, or tick "Open the money receipt after saving". Receipts are numbered `VIS-MR-2026-0012` and show the amount in words, the payment method or cheque number, and the client's balance.

@@ -45,7 +45,7 @@
       try {
         const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('pw').value }) });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || 'Could not sign in');
+        if (!r.ok) throw new Error(d.error || `Could not sign in (server error ${r.status}). Check the Vercel deployment and its Logs.`);
         location.replace('/');
       } catch (x) {
         err.textContent = x.message;

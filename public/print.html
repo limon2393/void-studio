@@ -74,6 +74,11 @@ tr { page-break-inside: avoid; }
 .paybox .n { text-align: right; font-variant-numeric: tabular-nums; }
 .pfoot { margin-top: 26px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 7.5pt; color: var(--muted); text-align: center; letter-spacing: .08em; }
 .stamp { display: inline-block; vertical-align: middle; margin-left: 16px; transform: rotate(-8deg); border: 2px solid; padding: 2px 10px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 9pt; letter-spacing: .25em; opacity: .75; }
+
+/* signature & seal above the "For <company>" line */
+.sign.has-sig { margin-top: 36mm; }
+.sign > div { position: relative; }
+.sign img.sig { position: absolute; left: 50%; bottom: calc(100% - 3mm); transform: translateX(-50%); max-height: 32mm; max-width: 62mm; object-fit: contain; pointer-events: none; }
 @media print {
   html { background: #fff; }
   .bar { display: none; }
@@ -94,6 +99,10 @@ const tk = (n) => NF.format(Number(n) || 0);
 const tkc = (n) => { n = Number(n) || 0; return Number.isInteger(Math.round(n * 100) / 100) ? QF.format(n) : NF.format(n); };
 const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fd = (s) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-'); return `${+d} ${M[+m - 1]} ${y}`; };
+
+// Signature & seal (Settings → Signature & seal), printed above the company's signature line.
+const hasSig = (s) => !!s.signature && s.print_signature !== '0';
+const sigImg = (s) => (hasSig(s) ? `<img class="sig" src="/api/signature?t=${encodeURIComponent(s.signature)}" alt="">` : '');
 
 // Amount in words using the Bangladeshi system (crore / lakh / thousand)
 function words(n) {
@@ -173,7 +182,7 @@ function words(n) {
     <div><h4>Terms & conditions</h4><div class="txt">${esc(s.terms)}</div></div>
     <div><h4>Payment details</h4><div class="txt">${esc(s.bank_details)}</div></div>
   </div>
-  <div class="sign"><div>${isQ ? 'Client acceptance' : 'Received by'}</div><div>For ${esc(s.company_name)}</div></div>
+  <div class="sign ${hasSig(s) ? 'has-sig' : ''}"><div>${isQ ? 'Client acceptance' : 'Received by'}</div><div>${sigImg(s)}For ${esc(s.company_name)}</div></div>
   <div class="pfoot">${esc(s.company_name)} · ${esc(s.tagline)} · Thank you for your business</div>`;
 })();
 </script>

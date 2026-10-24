@@ -83,6 +83,11 @@ tr { page-break-inside: avoid; }
 .sign div { border-top: 1px solid #9c9481; padding-top: 6px; flex: 1; max-width: 200px; text-align: center; }
 .pfoot { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 7.5pt; color: var(--muted); text-align: center; letter-spacing: .08em; }
 .thanks { font-family: 'Cormorant', Georgia, serif; font-style: italic; font-size: 13pt; color: var(--gold); margin: 0 0 10px; }
+
+/* signature & seal above the "For <company>" line */
+.sign.has-sig { margin-top: 36mm; }
+.sign > div { position: relative; }
+.sign img.sig { position: absolute; left: 50%; bottom: calc(100% - 3mm); transform: translateX(-50%); max-height: 32mm; max-width: 62mm; object-fit: contain; pointer-events: none; }
 @media print {
   html { background: #fff; }
   .bar { display: none; }
@@ -102,6 +107,10 @@ const tk = (n) => NF.format(Number(n) || 0);
 const tkc = (n) => { n = Number(n) || 0; return Number.isInteger(Math.round(n * 100) / 100) ? QF.format(n) : NF.format(n); };
 const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const fd = (s) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-'); return `${+d} ${M[+m - 1]} ${y}`; };
+
+// Signature & seal (Settings → Signature & seal), printed above the company's signature line.
+const hasSig = (s) => !!s.signature && s.print_signature !== '0';
+const sigImg = (s) => (hasSig(s) ? `<img class="sig" src="/api/signature?t=${encodeURIComponent(s.signature)}" alt="">` : '');
 
 // Amount in words using the Bangladeshi system (crore / lakh / thousand)
 function words(n) {
@@ -158,7 +167,7 @@ function receipt(d) {
   ${pr.contract_value ? `<div class="sec"><h4>Project account</h4><table class="acct">
     <tr><th>Contract value</th><th>Total received to date</th><th>Balance due</th></tr>
     <tr><td>৳ ${tk(pr.contract_value)}</td><td>৳ ${tk(d.received_to_date)} <span style="color:var(--muted)">(${d.payment_count} payment${d.payment_count === 1 ? '' : 's'}, including this one)</span></td><td class="hl">৳ ${tk(Math.max(d.balance, 0))}</td></tr></table></div>` : ''}
-  <div class="sign"><div>Client's signature</div><div>Received by<br>For ${esc(s.company_name)}</div></div>
+  <div class="sign ${hasSig(s) ? 'has-sig' : ''}"><div>Client's signature</div><div>${sigImg(s)}Received by<br>For ${esc(s.company_name)}</div></div>
   <div class="pfoot">${esc(s.company_name)} · This is a computer-generated receipt · Thank you for your payment</div>`;
 }
 
@@ -185,7 +194,7 @@ function voucher(d) {
       <div style="margin-top:8px"><span style="color:var(--muted)">Paid by:</span> ${esc(d.pay_method || '—')}</div></div>
     <div class="amountbox"><div class="l">Amount paid</div><div class="a">৳ ${tk(d.total)}</div></div>
   </div>
-  <div class="sign"><div>Received by<br>(${esc(v.name || 'vendor')})</div><div>Prepared by</div><div>Approved by<br>For ${esc(s.company_name)}</div></div>
+  <div class="sign ${hasSig(s) ? 'has-sig' : ''}"><div>Received by<br>(${esc(v.name || 'vendor')})</div><div>Prepared by</div><div>${sigImg(s)}Approved by<br>For ${esc(s.company_name)}</div></div>
   <div class="pfoot">${esc(s.company_name)} · Payment voucher · Please keep this copy for your records</div>`;
 }
 
@@ -196,8 +205,8 @@ function voucher(d) {
   const url = isReceipt ? `/api/payments/${encodeURIComponent(id)}/receipt` : `/api/expenses/${encodeURIComponent(id)}/voucher${q.get('only') === '1' ? '?only=1' : ''}`;
   const res = await fetch(url);
   if (res.status === 401) { location.href = '/login.html'; return; }
-  const d = await res.json();
-  if (!res.ok) { document.getElementById('doc').textContent = d.error || 'Not found'; return; }
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) { document.getElementById('doc').textContent = d.error || `Server error ${res.status}`; return; }
   const who = isReceipt ? (d.client.name || '') : ((d.vendor && d.vendor.name) || '');
   const label = isReceipt ? 'Money receipt' : 'Payment voucher';
   document.title = `${d.number} — ${who}`;

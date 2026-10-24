@@ -42,7 +42,12 @@ async function request(method, url, body, raw) {
   const ct = res.headers.get('content-type') || '';
   const data = ct.includes('json') ? await res.json() : await res.text();
   if (res.status === 401 && data && data.login) { location.href = '/login.html'; throw new Error('Please sign in'); }
-  if (!res.ok) throw new Error((data && data.error) || 'Request failed');
+  if (!res.ok) {
+    if (data && data.error) throw new Error(data.error);
+    // Not one of the app's own messages (e.g. a Vercel error page): show the code so it can be looked up.
+    const code = (String(data || '').match(/[A-Z][A-Z_]{6,}/) || [''])[0];
+    throw new Error(`Server error ${res.status}${code ? ' — ' + code : ''}. ${res.status === 404 ? 'The server part of the app was not found (check that the api and lib folders were uploaded).' : 'Open Vercel → your project → Logs to see the details, or run Settings → Run system check.'}`);
+  }
   return data;
 }
 const API = {
@@ -78,6 +83,39 @@ async function cloudUpload(file, prefix) {
       access: 'private', handleUploadUrl: '/api/blob-upload', multipart: file.size > 20 * 1024 * 1024, contentType: file.type || undefined,
     });
   } catch (e) { throw new Error('Upload failed: ' + (e.message || e)); }
+}
+
+// Signature & seal: turn a photo/scan on white paper into a transparent PNG, trimmed to the ink.
+async function cleanSignature(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read this image. Use a JPG or PNG.')); i.src = url; });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale); const h = Math.round(img.naturalHeight * scale);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h); const px = d.data;
+    let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i]; const g = px[i + 1]; const b = px[i + 2];
+      let a = Math.max(255 - r, 255 - g, 255 - b) / 255; // how far from white
+      a = a < 0.08 ? 0 : Math.min(1, (a - 0.08) / 0.92); // drop paper grain / JPG noise
+      a *= px[i + 3] / 255;
+      if (a > 0) {
+        const k = 1 - a; // remove the white that showed through
+        px[i] = Math.max(0, Math.min(255, (r - 255 * k) / a)); px[i + 1] = Math.max(0, Math.min(255, (g - 255 * k) / a)); px[i + 2] = Math.max(0, Math.min(255, (b - 255 * k) / a));
+        if (a > 0.15) { const p = i / 4; const x = p % w; const y = (p - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      px[i + 3] = Math.round(a * 255);
+    }
+    if (x1 < 0) throw new Error('No signature found in this image — it looks blank.');
+    ctx.putImageData(d, 0, 0);
+    const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+    const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return new File([blob], 'signature.png', { type: 'image/png' });
+  } finally { URL.revokeObjectURL(url); }
 }
 
 // ---------------- icons ----------------
@@ -538,10 +576,131 @@ async function viewProject(id, tab) {
   return tabOverview(p, box, paidPct);
 }
 
+// ---------------- Project at a glance (chart) ----------------
+// One donut shows where the whole contract stands: what has been spent, what is kept as profit so far,
+// and what the client still owes. Bars beside it break the spending down by vendor type or vendor.
+// Colours validated for the dark panel (dataviz validator, all checks pass).
+const PV = { spent: '#d55181', profit: '#ae872e', collect: '#3987e5' };
+
+function projectSplit(p) {
+  const C = Math.max(p.contract_value, 0); const R = Math.max(p.received, 0); const E = Math.max(p.expenses, 0);
+  const covered = Math.min(E, R);
+  const parts = [
+    E > R
+      ? { key: 'spent', label: 'Spent — paid from client money', note: 'Covered by what the client has paid so far', value: covered, color: PV.spent }
+      : { key: 'spent', label: 'Spent on the project', note: 'Paid to suppliers, labour and contractors', value: covered, color: PV.spent },
+    { key: 'over', label: 'Spent beyond money received', note: 'Paid out before the client paid it — not yet covered', value: Math.max(E - R, 0), color: PV.spent, hatch: true },
+    { key: 'profit', label: 'Profit so far', note: 'Money received minus everything spent', value: Math.max(R - E, 0), color: PV.profit },
+    { key: 'collect', label: 'Still to collect', note: 'Contract value the client has not paid yet', value: Math.max(C - R, 0), color: PV.collect },
+  ].filter((x) => x.value > 0.005);
+  const total = parts.reduce((s, x) => s + x.value, 0);
+  return { parts, total, C, R, E };
+}
+
+function donutSvg(parts, total, center) {
+  const S = 240; const cx = S / 2; const cy = S / 2; const r1 = 108; const r0 = 74; // outer / inner radius
+  const gap = parts.length > 1 ? 0.012 : 0; // 2px-ish surface gap between segments (radians)
+  const pt = (r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+  let a = 0;
+  const paths = parts.map((x, i) => {
+    const sweep = (x.value / total) * Math.PI * 2;
+    const a0 = a + gap / 2; const a1 = a + sweep - gap / 2;
+    a += sweep;
+    let d;
+    if (sweep >= Math.PI * 2 - 1e-6) {
+      // a single segment: full ring
+      d = `M ${cx} ${cy - r1} A ${r1} ${r1} 0 1 1 ${cx - 0.01} ${cy - r1} Z M ${cx} ${cy - r0} A ${r0} ${r0} 0 1 0 ${cx - 0.01} ${cy - r0} Z`;
+    } else {
+      const big = a1 - a0 > Math.PI ? 1 : 0;
+      const [x0, y0] = pt(r1, a0); const [x1, y1] = pt(r1, a1); const [x2, y2] = pt(r0, a1); const [x3, y3] = pt(r0, a0);
+      d = `M ${x0} ${y0} A ${r1} ${r1} 0 ${big} 1 ${x1} ${y1} L ${x2} ${y2} A ${r0} ${r0} 0 ${big} 0 ${x3} ${y3} Z`;
+    }
+    return `<path d="${d}" fill="${x.hatch ? 'url(#pvHatch)' : x.color}" fill-rule="evenodd" data-i="${i}" class="seg"></path>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${esc(parts.map((x) => `${x.label} ${money(x.value)}`).join(', '))}">
+    <defs><pattern id="pvHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${PV.spent}" opacity=".35"/><rect width="3" height="7" fill="${PV.spent}"/></pattern></defs>
+    ${paths}
+    <text x="${cx}" y="${cy - 16}" text-anchor="middle" class="d-k">${esc(center.k)}</text>
+    <text x="${cx}" y="${cy + 12}" text-anchor="middle" class="d-v">${esc(center.v)}</text>
+    <text x="${cx}" y="${cy + 34}" text-anchor="middle" class="d-s">${esc(center.s)}</text>
+  </svg>`;
+}
+
+function spendBars(rows, total) {
+  if (!rows.length) return '<div class="faint" style="padding:18px 0">No expenses recorded yet.</div>';
+  const max = Math.max(...rows.map((r) => r.value));
+  return rows.map((r, i) => `<div class="sb" data-b="${i}">
+    <div class="sb-top"><span class="sb-n">${esc(r.label)}</span><span class="sb-v">${money(Math.round(r.value))} <span class="faint">${Math.round((r.value / total) * 100)}%</span></span></div>
+    <div class="sb-track"><i style="width:${Math.max((r.value / max) * 100, 1.5)}%"></i></div></div>`).join('');
+}
+function groupSpend(list, keyFn, limit = 6) {
+  const m = new Map();
+  for (const e of list) { const k = keyFn(e) || 'Not assigned'; m.set(k, (m.get(k) || 0) + e.amount); }
+  let rows = [...m.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  if (rows.length > limit) {
+    const rest = rows.slice(limit - 1);
+    rows = rows.slice(0, limit - 1).concat([{ label: `Others (${rest.length})`, value: rest.reduce((s, r) => s + r.value, 0) }]);
+  }
+  return rows;
+}
+
+function projectChartCard(p) {
+  const { parts, total, C, R, E } = projectSplit(p);
+  if (!total) {
+    return `<div class="card pchart"><div class="hd"><h3>Project at a glance</h3></div><div class="bd"><div class="empty" style="padding:28px 10px"><div class="big">Nothing to show yet</div>Set the contract value (or accept a quotation) and record payments and expenses — the chart fills in automatically.</div></div></div>`;
+  }
+  const pctCollected = C ? Math.min(100, Math.round((R / C) * 100)) : 0;
+  const center = C ? { k: 'CONTRACT VALUE', v: moneyShort(C), s: `${pctCollected}% collected` } : { k: 'SPENT SO FAR', v: moneyShort(E), s: 'No contract value yet' };
+  const margin = R ? Math.round(((R - E) / R) * 100) : null;
+  const spentPct = C ? Math.round((E / C) * 100) : null;
+  return `<div class="card pchart"><div class="hd"><h3>Project at a glance</h3><span class="muted" style="font-size:13px">${C ? `Contract ${money(C)}` : ''}</span></div>
+    <div class="bd pc-grid">
+      <div class="pc-donut">${donutSvg(parts, total, center)}<div class="pc-tip" hidden></div></div>
+      <div class="pc-legend">
+        ${parts.map((x, i) => `<div class="lg" data-i="${i}">
+          <span class="sw ${x.hatch ? 'hatch' : ''}" style="background:${x.color}"></span>
+          <div class="lg-t"><div class="lg-n">${esc(x.label)}</div><div class="lg-d">${esc(x.note)}</div></div>
+          <div class="lg-v"><div>${money(Math.round(x.value))}</div><div class="faint">${Math.round((x.value / total) * 100)}%</div></div></div>`).join('')}
+        <div class="pc-facts">
+          <div><span class="faint">Received</span><b>${money(R)}</b></div>
+          <div><span class="faint">Spent</span><b>${money(E)}${spentPct !== null ? ` <span class="faint">· ${spentPct}% of contract</span>` : ''}</b></div>
+          <div><span class="faint">Profit margin so far</span><b class="${margin !== null && margin < 0 ? 'neg' : ''}">${margin === null ? '—' : margin + '%'}</b></div>
+        </div>
+      </div>
+      <div class="pc-spend">
+        <div class="pc-sh"><span>Where the money was spent</span><span class="seg2"><button type="button" class="on" data-g="type">By type</button><button type="button" data-g="vendor">By vendor</button></span></div>
+        <div id="pcBars">${spendBars(groupSpend(p.expense_list, (e) => e.vendor_type), E)}</div>
+      </div>
+    </div></div>`;
+}
+
+function bindProjectChart(p, root) {
+  const card = $('.pchart', root); if (!card || !$('.pc-donut', card)) return;
+  const { parts, total } = projectSplit(p);
+  const tip = $('.pc-tip', card);
+  const wrap = $('.pc-donut', card);
+  const show = (i, ev) => {
+    const x = parts[i]; if (!x) return;
+    $$('.seg', card).forEach((s) => s.classList.toggle('dim', +s.dataset.i !== i));
+    $$('.lg', card).forEach((l) => l.classList.toggle('on', +l.dataset.i === i));
+    tip.innerHTML = `<b>${esc(x.label)}</b><div>${money(Math.round(x.value))} · ${Math.round((x.value / total) * 100)}%</div>`;
+    tip.hidden = false;
+    if (ev) { const r = wrap.getBoundingClientRect(); tip.style.left = (ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 10) + 'px'; } else { tip.style.left = '50%'; tip.style.top = '6px'; }
+  };
+  const hide = () => { tip.hidden = true; $$('.seg', card).forEach((s) => s.classList.remove('dim')); $$('.lg', card).forEach((l) => l.classList.remove('on')); };
+  $$('.seg', card).forEach((s) => { s.addEventListener('mousemove', (e) => show(+s.dataset.i, e)); s.addEventListener('mouseleave', hide); });
+  $$('.lg', card).forEach((l) => { l.addEventListener('mouseenter', () => show(+l.dataset.i)); l.addEventListener('mouseleave', hide); });
+  $$('.seg2 button', card).forEach((b) => b.onclick = () => {
+    $$('.seg2 button', card).forEach((x) => x.classList.toggle('on', x === b));
+    const key = b.dataset.g === 'vendor' ? (e) => e.paid_to : (e) => e.vendor_type;
+    $('#pcBars', card).innerHTML = spendBars(groupSpend(p.expense_list, key), p.expenses);
+  });
+}
+
 function tabOverview(p, box, paidPct) {
   const left = p.deadline ? daysBetween(today(), p.deadline) : null;
   const rate = p.floor_area ? p.contract_value / p.floor_area : 0;
-  box.innerHTML = `<div class="cols even">
+  box.innerHTML = `${projectChartCard(p)}<div class="cols even">
     <div class="card"><div class="hd"><h3>Project details</h3></div><div class="bd"><dl class="kv">
       <dt>Project code</dt><dd>${esc(p.code)}</dd>
       <dt>Client</dt><dd><a href="#/clients/${p.client_id}">${esc(p.client_name)}</a>${p.client && p.client.phone ? ` · ${esc(p.client.phone)}` : ''}</dd>
@@ -568,6 +727,7 @@ function tabOverview(p, box, paidPct) {
         <dt>Projected profit</dt><dd>${money(p.projected_profit)} <span class="faint">(contract − expenses)</span></dd>
       </dl>
     </div></div></div>`;
+  bindProjectChart(p, box);
 }
 
 // ---------------- BOQ editor ----------------
@@ -1048,6 +1208,10 @@ async function viewSettings() {
       <hr class="sep"><div class="row-gap" style="align-items:flex-start"><div class="logo-preview"><img src="/api/logo?t=${encodeURIComponent(s.logo || '0')}" alt="Logo"></div>
       <div><div style="font-weight:600;margin-bottom:4px">Company logo</div><p class="help" style="margin:0 0 10px">PNG or SVG with a transparent background works best. Shown in the sidebar and on every quotation and invoice.</p>
       <div class="row-gap"><label class="btn sm" style="cursor:pointer">${icon('upload')}Upload logo<input type="file" id="logo" accept=".png,.jpg,.jpeg,.svg,.webp" hidden></label>${s.logo ? '<button class="btn sm ghost" id="rmLogo">Use default</button>' : ''}</div></div></div>
+      <hr class="sep"><div class="row-gap" style="align-items:flex-start"><div class="logo-preview sig-preview">${s.signature ? `<img src="/api/signature?t=${encodeURIComponent(s.signature)}" alt="Signature">` : '<span class="faint" style="font-size:12px;text-align:center">No signature yet</span>'}</div>
+      <div style="flex:1;min-width:240px"><div style="font-weight:600;margin-bottom:4px">Signature &amp; seal</div><p class="help" style="margin:0 0 10px">Printed above the <b>“For ${esc(s.company_name)}”</b> line on quotations, invoices, money receipts and payment vouchers. Upload a photo or scan (JPG/PNG) — the white background is removed and the empty edges trimmed automatically.</p>
+      <div class="row-gap"><label class="btn sm" style="cursor:pointer">${icon('upload')}${s.signature ? 'Replace' : 'Upload'} signature<input type="file" id="sig" accept=".png,.jpg,.jpeg,.webp" hidden></label>${s.signature ? '<button class="btn sm ghost danger" id="rmSig">Remove</button>' : ''}
+      ${s.signature ? `<label class="chk"><input type="checkbox" id="sigOn" ${s.print_signature !== '0' ? 'checked' : ''}> Print it on PDFs</label>` : ''}</div></div></div>
       </div></div>
       <div class="card"><div class="hd"><h3>Quotations & invoices</h3></div><div class="bd"><form id="df"><div class="grid2">
         ${fInput('doc_prefix', 'Number prefix', s.doc_prefix, { hint: `Numbers look like ${esc(s.doc_prefix || 'VIS')}-Q-2026-001 and ${esc(s.doc_prefix || 'VIS')}-INV-2026-001` })}
@@ -1105,6 +1269,25 @@ async function viewSettings() {
     } catch (err) { fail(err); }
   };
   if ($('#rmLogo')) $('#rmLogo').onclick = async () => { SETTINGS = await API.del('/api/settings/logo'); applyBrand(); route(); };
+  $('#sig').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const png = await cleanSignature(f);
+      if (META.cloudFiles) {
+        const up = await cloudUpload(png, 'files');
+        SETTINGS = await API.post('/api/settings/signature-register', { pathname: up.pathname });
+      } else SETTINGS = await API.raw('/api/settings/signature?name=signature.png', png);
+      if (SETTINGS.print_signature === '0') SETTINGS = await API.put('/api/settings', { print_signature: '1' });
+      toast('Signature & seal saved — it now appears on every PDF.'); route();
+    } catch (err) { fail(err); }
+  };
+  if ($('#rmSig')) $('#rmSig').onclick = async () => {
+    if (!(await confirmBox('Remove signature?', 'The signature & seal will no longer be printed on documents.', 'Remove'))) return;
+    try { SETTINGS = await API.del('/api/settings/signature'); route(); } catch (e) { fail(e); }
+  };
+  if ($('#sigOn')) $('#sigOn').onchange = async (e) => {
+    try { SETTINGS = await API.put('/api/settings', { print_signature: e.target.checked ? '1' : '0' }); toast(e.target.checked ? 'Signature will be printed on PDFs' : 'Signature will not be printed'); } catch (err) { fail(err); }
+  };
   $('#bk').onclick = async () => { try { const r = await API.post('/api/backups'); toast('Backup created: ' + r.name); route(); } catch (e) { fail(e); } };
   const afterRestore = async (r) => { toast('Restore complete. A copy of the previous data was saved as ' + r.safetyBackup); SETTINGS = await API.get('/api/settings'); applyBrand(); go('#/dashboard'); };
   $$('[data-restore]', el).forEach((btn) => btn.onclick = async () => {
